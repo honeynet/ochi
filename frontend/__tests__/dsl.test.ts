@@ -159,6 +159,26 @@ describe('parseDSL', () => {
         expect(filterEvent(generateTestEvent(80, '123', '10.0.0.1'), sx.cst!)).toBeFalsy();
     });
 
+    test('parses ip.src for addresses with octets in 200-255 range', () => {
+        const testIps = [
+            '192.168.1.199',
+            '192.168.1.200',
+            '192.168.1.250',
+            '10.0.0.255',
+            '255.255.255.255',
+            '200.200.200.200',
+            '0.0.0.0',
+        ];
+
+        for (const ip of testIps) {
+            const sx = parseDSL(`ip.src eq ${ip}`);
+            expect(sx.lexErrors).toHaveLength(0);
+            expect(sx.parseErrors).toHaveLength(0);
+            expect(filterEvent(generateTestEvent(80, '123', ip), sx.cst!)).toBeTruthy();
+            expect(filterEvent(generateTestEvent(80, '123', '10.0.0.1'), sx.cst!)).toBeFalsy();
+        }
+    });
+
     test('parses tcp.port against transport rather than rule text', () => {
         let sx = parseDSL('tcp.port == 445');
         expect(sx.lexErrors).toHaveLength(0);
