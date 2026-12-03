@@ -78,4 +78,30 @@ test.describe('event list source column', () => {
             ).toBe(true);
         }
     });
+
+    test('caps source and scanner column widths when the list pane widens', async ({ page }) => {
+        const source = page.locator('.message .cell.source').first();
+        const dest = page.locator('.message .cell.dest').first();
+        const scanner = page.locator('.message .cell.scanner').first();
+
+        await page.setViewportSize({ width: 1400, height: 800 });
+        const narrowSourceBox = await source.boundingBox();
+        const narrowDestBox = await dest.boundingBox();
+        const narrowScannerBox = await scanner.boundingBox();
+        expect(narrowSourceBox).not.toBeNull();
+        expect(narrowDestBox).not.toBeNull();
+        expect(narrowScannerBox).not.toBeNull();
+
+        await page.setViewportSize({ width: 1900, height: 800 });
+        const wideSourceBox = await source.boundingBox();
+        const wideDestBox = await dest.boundingBox();
+        const wideScannerBox = await scanner.boundingBox();
+        expect(wideSourceBox).not.toBeNull();
+        expect(wideDestBox).not.toBeNull();
+        expect(wideScannerBox).not.toBeNull();
+
+        expect(wideSourceBox!.width).toBe(narrowSourceBox!.width);
+        expect(wideDestBox!.x).toBe(narrowDestBox!.x);
+        expect(wideScannerBox!.width).toBe(narrowScannerBox!.width);
+    });
 });

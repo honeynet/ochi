@@ -157,7 +157,7 @@
     }
 
     #message-log {
-        --event-cols: 8ch 8ch minmax(14ch, 1.6fr) 9ch 8ch minmax(6ch, 0.9fr) minmax(11ch, 13ch) 6ch
+        --event-cols: 8ch 8ch minmax(14ch, 24ch) 9ch 8ch minmax(6ch, 12ch) minmax(11ch, 13ch) 6ch
             7ch;
         flex: 1;
         min-height: 0;
