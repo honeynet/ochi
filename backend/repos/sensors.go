@@ -81,7 +81,7 @@ func NewSensorRepo(db *sqlx.DB) (*SensorRepo, error) {
 }
 
 func (r *SensorRepo) GetSensorsByOwnerId(ownerId string) ([]entities.Sensor, error) {
-	var ss []entities.Sensor
+	ss := []entities.Sensor{}
 	if err := r.getSensorsByUser.Select(&ss, ownerId); err != nil {
 		return nil, err
 	}

@@ -16,6 +16,7 @@ func TestGetSensors(t *testing.T) {
 
 	sensors, err := r.GetSensorsByOwnerId("test@test")
 	require.NoError(t, err)
+	require.NotNil(t, sensors)
 	require.Empty(t, sensors)
 
 	err = r.AddSensors(entities.Sensor{
