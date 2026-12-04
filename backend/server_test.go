@@ -887,6 +887,11 @@ func TestSensorHandlers_StatusCodes(t *testing.T) {
 		return w
 	}
 
+	// GetSensorsByUser with no sensors -> 200 OK with empty JSON array, not null
+	w := do(http.MethodGet, "/api/sensors", "")
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "[]", strings.TrimSpace(w.Body.String()))
+
 	// AddSensor with invalid JSON -> 400 Bad Request
 	assert.Equal(t, http.StatusBadRequest, do(http.MethodPost, "/api/sensors", "{bad-json").Code)
 }
