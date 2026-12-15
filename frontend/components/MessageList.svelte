@@ -157,7 +157,12 @@
     }
 
     #message-log {
-        --event-cols: 8ch 8ch minmax(14ch, 1.6fr) 9ch 8ch minmax(6ch, 0.9fr) minmax(11ch, 13ch) 6ch
+        /* Every track has a ceiling, so a column stops growing once it can show its content and
+           widening the pane leaves the columns where they were. Sharing the free space out as fr
+           units made Source and Scanner swallow it and pushed the columns after them away.
+           Content sizing is not an option: each row is its own grid, so a content-sized track
+           would be measured per row and the columns would not line up. */
+        --event-cols: 8ch 8ch minmax(14ch, 26ch) 9ch 8ch minmax(6ch, 12ch) minmax(11ch, 13ch) 6ch
             7ch;
         flex: 1;
         min-height: 0;
@@ -175,7 +180,7 @@
         z-index: 1;
         padding: 0 0 2px;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         line-height: 1.2;
         color: #555;
@@ -184,6 +189,7 @@
     }
 
     .event-head span {
+        font-size: 11px;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;

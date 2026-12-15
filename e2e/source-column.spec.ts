@@ -78,4 +78,51 @@ test.describe('event list source column', () => {
             ).toBe(true);
         }
     });
+
+    // The Source and Scanner tracks used to take every pixel the list gained, so widening
+    // the pane moved Port, Handler, Scanner, End, Frames and Details away from the columns
+    // on their left and opened a gap down the middle of the table (#236). Once a column can
+    // show its content it has to stop growing, so the same columns stay put at any width.
+    test('does not move the columns apart as the list is widened', async ({ page }) => {
+        await page.setViewportSize({ width: 1920, height: 900 });
+
+        const handle = page.locator('.handle');
+        const columns = ['source', 'dest', 'handler', 'scanner', 'end', 'frames', 'details'];
+
+        // Left edge of every column relative to the list, with the splitter dragged to x.
+        async function layoutAt(x: number) {
+            const box = await handle.boundingBox();
+            if (!box) throw new Error('split handle not found');
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(x, box.y + box.height / 2, { steps: 10 });
+            await page.mouse.up();
+            return page.evaluate((names) => {
+                const left = document.querySelector('#message-log')!.getBoundingClientRect().left;
+                const row = document.querySelector('.message')!;
+                return {
+                    list: Math.round(
+                        document.querySelector('#message-log')!.getBoundingClientRect().width,
+                    ),
+                    offsets: names.map((n) =>
+                        Math.round(
+                            row.querySelector(`.cell.${n}`)!.getBoundingClientRect().left - left,
+                        ),
+                    ),
+                };
+            }, columns);
+        }
+
+        const wide = await layoutAt(1920 * 0.6);
+        const wider = await layoutAt(1920 * 0.9);
+
+        expect(wide.list).toBeGreaterThan(900);
+        expect(wider.list, 'the second drag should widen the list').toBeGreaterThan(
+            wide.list + 300,
+        );
+        expect(
+            wider.offsets,
+            `columns moved when the list went from ${wide.list}px to ${wider.list}px`,
+        ).toEqual(wide.offsets);
+    });
 });

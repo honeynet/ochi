@@ -271,7 +271,9 @@
     }
 
     #message-log {
-        --event-cols: 2ch 8ch 8ch minmax(14ch, 1.6fr) 9ch 8ch minmax(6ch, 0.9fr) minmax(11ch, 13ch)
+        /* See MessageList.svelte: every track has a ceiling, so widening the pane does not move
+           the columns apart. */
+        --event-cols: 2ch 8ch 8ch minmax(14ch, 26ch) 9ch 8ch minmax(6ch, 12ch) minmax(11ch, 13ch)
             6ch 7ch;
         flex: 1;
         min-height: 0;
@@ -289,7 +291,7 @@
         z-index: 1;
         padding: 0 0 2px;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         line-height: 1.2;
         color: #555;
@@ -298,6 +300,7 @@
     }
 
     .event-head span {
+        font-size: 11px;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
