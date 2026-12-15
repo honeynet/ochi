@@ -291,7 +291,7 @@
         z-index: 1;
         padding: 0 0 2px;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         line-height: 1.2;
         color: #555;
@@ -300,6 +300,7 @@
     }
 
     .event-head span {
+        font-size: 11px;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
