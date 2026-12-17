@@ -15,6 +15,15 @@ async function stubBackend(page: Page, reject?: string) {
     await page.route('**/api/**', async (route) => {
         const req = route.request();
         const url = req.url();
+        if (url.endsWith('/api/session') && req.method() === 'GET') {
+            return route.fulfill({
+                json: {
+                    user: { id: 'user-1', email: 'user@example.com' },
+                    token: 'test-token',
+                    permissions: [],
+                },
+            });
+        }
         if (url.endsWith('/api/queries') && req.method() === 'GET') {
             return route.fulfill({ json: [SAVED] });
         }
@@ -27,6 +36,10 @@ async function stubBackend(page: Page, reject?: string) {
         return route.fulfill({ status: 401, json: {} });
     });
     await page.routeWebSocket('**/api/subscribe', () => {});
+    await page.addInitScript(() => {
+        localStorage.setItem('token', 'test-token');
+        localStorage.setItem('isAuthenticated', 'true');
+    });
     return updates;
 }
 

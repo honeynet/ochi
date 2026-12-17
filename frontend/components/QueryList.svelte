@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import { token, userQueries, stringFilter, activeFilterId } from '../store';
     import { type Query, deleteQuery, getQueries } from '../query';
     import QueryModal from './QueryModal.svelte';
@@ -7,22 +7,48 @@
 
     let saveModal = $state<{ showModal: (query: Query) => void } | null>(null);
 
-    onMount(() => {
-        reloadQueries();
-    });
-
-    async function reloadQueries() {
-        const updatedQueries = await getQueries($token);
-        userQueries.set(updatedQueries);
+    async function loadQueries(authToken: string) {
+        if (!authToken) {
+            userQueries.set([]);
+            return;
+        }
+        try {
+            const updatedQueries = await getQueries(authToken);
+            if (authToken !== $token) {
+                return;
+            }
+            userQueries.set(updatedQueries);
+        } catch (e) {
+            if (authToken !== $token) {
+                return;
+            }
+            showError(e);
+        }
     }
+
+    $effect(() => {
+        const currentToken = $token;
+        untrack(() => {
+            loadQueries(currentToken);
+        });
+    });
 
     async function deleteQueryAndReload(id?: string) {
         if (!id) {
             showError('Cannot delete query without an id');
             return;
         }
-        await deleteQuery(id, $token);
-        await reloadQueries();
+        const authToken = $token;
+        try {
+            await deleteQuery(id, authToken);
+            if (authToken === $token) {
+                await loadQueries(authToken);
+            }
+        } catch (e) {
+            if (authToken === $token) {
+                showError(e);
+            }
+        }
     }
 
     async function activate(query: Query) {

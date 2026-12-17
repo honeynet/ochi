@@ -1,4 +1,4 @@
-import { isAuthenticated, user, token, permissions } from './store';
+import { isAuthenticated, user, token, permissions, userQueries } from './store';
 import { showError } from './toast';
 
 import { API_ENDPOINT } from './constants';
@@ -29,6 +29,7 @@ export function logout() {
     isAuthenticated.set(false);
     user.set({});
     permissions.set([]);
+    userQueries.set([]);
     token.set('');
 }
 
