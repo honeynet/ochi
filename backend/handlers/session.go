@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/honeynet/ochi/backend/entities"
 
@@ -15,6 +16,33 @@ type response struct {
 	User        entities.User         `json:"user,omitempty"`
 	Token       string                `json:"token,omitempty"`
 	Permissions []entities.Permission `json:"permissions"`
+}
+
+// emailFromClaims returns the verified email address from a Google ID token.
+// It reports false when the email claim is missing or empty, or when the
+// email_verified claim is not true (Google sends it as a bool, but some
+// token mocks and older tokens use the string "true").
+func emailFromClaims(claims map[string]any) (string, bool) {
+	email, ok := claims["email"].(string)
+	if !ok {
+		return "", false
+	}
+	email = strings.TrimSpace(email)
+	if email == "" {
+		return "", false
+	}
+
+	verified := false
+	switch v := claims["email_verified"].(type) {
+	case bool:
+		verified = v
+	case string:
+		verified = strings.EqualFold(strings.TrimSpace(v), "true")
+	}
+	if !verified {
+		return "", false
+	}
+	return email, true
 }
 
 // Session creates a new token for the user
@@ -66,15 +94,16 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var user entities.User
-	if emailInt, ok := payload.Claims["email"]; ok {
-		if email, ok := emailInt.(string); ok {
-			user, err = h.Users.Find(email)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-		}
+	email, ok := emailFromClaims(payload.Claims)
+	if !ok {
+		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+		return
+	}
+
+	user, err := h.Users.Find(email)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 	user.Roles, err = h.syncRoles(user)
 	if err != nil {
