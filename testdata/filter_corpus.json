@@ -1,0 +1,284 @@
+[
+  {
+    "name": "ip.src eq matches",
+    "query": "ip.src eq 192.168.1.1",
+    "event": {"srcHost": "192.168.1.1"},
+    "match": true
+  },
+  {
+    "name": "ip.src ne matches different address",
+    "query": "ip.src ne 192.168.1.1",
+    "event": {"srcHost": "10.0.0.1"},
+    "match": true
+  },
+  {
+    "name": "ip.src != rejects same address",
+    "query": "ip.src != 192.168.1.1",
+    "event": {"srcHost": "192.168.1.1"},
+    "match": false
+  },
+  {
+    "name": "tcp.port eq matches",
+    "query": "tcp.port eq 445",
+    "event": {"dstPort": 445, "transport": "tcp"},
+    "match": true
+  },
+  {
+    "name": "tcp.port == mismatches wrong port",
+    "query": "tcp.port == 445",
+    "event": {"dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "tcp.port ne rejects udp event",
+    "query": "tcp.port ne 22",
+    "event": {"dstPort": 445, "transport": "udp"},
+    "match": false
+  },
+  {
+    "name": "tcp.port matches uppercase transport",
+    "query": "tcp.port == 445",
+    "event": {"dstPort": 445, "transport": "TCP"},
+    "match": true
+  },
+  {
+    "name": "tcp.port prefers transport over rule",
+    "query": "tcp.port == 445",
+    "event": {"dstPort": 445, "transport": "udp", "rule": "Rule: TCP"},
+    "match": false
+  },
+  {
+    "name": "tcp.port falls back to rule when transport is absent",
+    "query": "tcp.port == 445",
+    "event": {"dstPort": 445, "rule": "Rule: TCP"},
+    "match": true
+  },
+  {
+    "name": "tcp.port handles port zero",
+    "query": "tcp.port == 0",
+    "event": {"dstPort": 0, "transport": "tcp"},
+    "match": true
+  },
+  {
+    "name": "udp.port == matches",
+    "query": "udp.port == 53",
+    "event": {"dstPort": 53, "transport": "udp"},
+    "match": true
+  },
+  {
+    "name": "udp.port != rejects tcp event",
+    "query": "udp.port != 53",
+    "event": {"dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "udp.port falls back to rule when transport is absent",
+    "query": "udp.port == 53",
+    "event": {"dstPort": 53, "rule": "Rule: UDP"},
+    "match": true
+  },
+  {
+    "name": "end.reason == matches with spaces",
+    "query": "end.reason == \"connection reset by peer\"",
+    "event": {"endReason": "connection reset by peer"},
+    "match": true
+  },
+  {
+    "name": "end.reason is case sensitive",
+    "query": "end.reason eq \"timeout\"",
+    "event": {"endReason": "Timeout"},
+    "match": false
+  },
+  {
+    "name": "end.reason ne matches missing field",
+    "query": "end.reason ne \"timeout\"",
+    "event": {},
+    "match": true
+  },
+  {
+    "name": "handler eq matches single handler",
+    "query": "handler eq \"http\"",
+    "event": {"handler": "http"},
+    "match": true
+  },
+  {
+    "name": "handler eq is case sensitive",
+    "query": "handler eq \"http\"",
+    "event": {"handler": "HTTP"},
+    "match": false
+  },
+  {
+    "name": "handler eq matches any layer in handlers stack",
+    "query": "handler eq \"http\"",
+    "event": {"handler": "socks", "handlers": ["tcp", "tls", "socks", "http"]},
+    "match": true
+  },
+  {
+    "name": "handler ne rejects when layer is in handlers stack",
+    "query": "handler ne \"http\"",
+    "event": {"handler": "socks", "handlers": ["tcp", "tls", "socks", "http"]},
+    "match": false
+  },
+  {
+    "name": "handler ne matches missing handler",
+    "query": "handler ne \"http\"",
+    "event": {},
+    "match": true
+  },
+  {
+    "name": "transport eq ignores case",
+    "query": "transport eq \"udp\"",
+    "event": {"transport": "UDP"},
+    "match": true
+  },
+  {
+    "name": "transport ne matches missing transport",
+    "query": "transport ne \"tcp\"",
+    "event": {},
+    "match": true
+  },
+  {
+    "name": "scanner eq ignores case",
+    "query": "scanner eq \"censys\"",
+    "event": {"scanner": "Censys"},
+    "match": true
+  },
+  {
+    "name": "scanner ne matches missing scanner",
+    "query": "scanner ne \"censys\"",
+    "event": {},
+    "match": true
+  },
+  {
+    "name": "payload contains matches ascii substring",
+    "query": "payload contains \"GET / HTTP/1.1\"",
+    "event": {"payload": "R0VUIC8gSFRUUC8xLjENCkhvc3Q6IGV4YW1wbGUuY29tDQo="},
+    "match": true
+  },
+  {
+    "name": "payload contains handles escaped quotes",
+    "query": "payload contains \"hello \\\"world\\\"\"",
+    "event": {"payload": "aGVsbG8gIndvcmxkIg=="},
+    "match": true
+  },
+  {
+    "name": "payload contains is false when payload is missing",
+    "query": "payload contains \"GET\"",
+    "event": {},
+    "match": false
+  },
+  {
+    "name": "payload contains is false on invalid base64",
+    "query": "payload contains \"GET\"",
+    "event": {"payload": "!!!not-base64!!!"},
+    "match": false
+  },
+  {
+    "name": "payload matches alternation",
+    "query": "payload matches \"wget|curl\"",
+    "event": {"payload": "R0VUIC9zaGVsbC5waHA/Y21kPXdnZXQgaHR0cDovL3gveQ=="},
+    "match": true
+  },
+  {
+    "name": "payload ~ preserves regex backslashes",
+    "query": "payload ~ \"shell\\.php\"",
+    "event": {"payload": "R0VUIC9zaGVsbFhwaHA="},
+    "match": false
+  },
+  {
+    "name": "payload ~ matches literal dot and digits",
+    "query": "payload ~ \"shell\\.php\\?id=\\d+\"",
+    "event": {"payload": "R0VUIC9zaGVsbC5waHA/aWQ9NDI="},
+    "match": true
+  },
+  {
+    "name": "payload matches is case sensitive by default",
+    "query": "payload matches \"wget\"",
+    "event": {"payload": "R0VUIC94P2NtZD1XZ0V0"},
+    "match": false
+  },
+  {
+    "name": "payload matches supports leading (?i)",
+    "query": "payload matches \"(?i)wget\"",
+    "event": {"payload": "R0VUIC94P2NtZD1XZ0V0"},
+    "match": true
+  },
+  {
+    "name": "payload matches supports leading (?m)",
+    "query": "payload matches \"(?m)^Host:\"",
+    "event": {"payload": "R0VUIC8gSFRUUC8xLjEKSG9zdDogZXhhbXBsZS5jb20="},
+    "match": true
+  },
+  {
+    "name": "payload matches supports leading (?s)",
+    "query": "payload matches \"(?s)foo.bar\"",
+    "event": {"payload": "Zm9vCmJhcg=="},
+    "match": true
+  },
+  {
+    "name": "payload matches operates on utf-8 characters",
+    "query": "payload ~ \"caf. ü$\"",
+    "event": {"payload": "R0VUIC9jYWbDqSDDvA=="},
+    "match": true
+  },
+  {
+    "name": "payload matches falls back to bytes on invalid utf-8",
+    "query": "payload matches \"GET /\"",
+    "event": {"payload": "//5HRVQgLw=="},
+    "match": true
+  },
+  {
+    "name": "payload matches is false when payload is missing",
+    "query": "payload matches \".*\"",
+    "event": {},
+    "match": false
+  },
+  {
+    "name": "and requires both sides",
+    "query": "ip.src eq 192.168.1.1 and tcp.port == 445",
+    "event": {"srcHost": "192.168.1.1", "dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "not applies to the single clause before and",
+    "query": "not ip.src eq 1.1.1.1 and tcp.port == 80",
+    "event": {"srcHost": "2.2.2.2", "dstPort": 80, "transport": "tcp"},
+    "match": true
+  },
+  {
+    "name": "not applies only to first clause in not A and B",
+    "query": "not ip.src eq 1.1.1.1 and tcp.port == 80",
+    "event": {"srcHost": "1.1.1.1", "dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "and/or without parens groups right-associatively (A and (B or C) true)",
+    "query": "ip.src eq 1.1.1.1 and tcp.port == 22 or tcp.port == 80",
+    "event": {"srcHost": "1.1.1.1", "dstPort": 80, "transport": "tcp"},
+    "match": true
+  },
+  {
+    "name": "and/or without parens groups right-associatively (A and (B or C) false)",
+    "query": "ip.src eq 1.1.1.1 and tcp.port == 22 or tcp.port == 80",
+    "event": {"srcHost": "2.2.2.2", "dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "parentheses override default right-associative grouping",
+    "query": "(ip.src eq 1.1.1.1 or ip.src eq 2.2.2.2) and tcp.port == 22",
+    "event": {"srcHost": "1.1.1.1", "dstPort": 80, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "not negates parenthesized group",
+    "query": "not (tcp.port == 22 or tcp.port == 23)",
+    "event": {"dstPort": 22, "transport": "tcp"},
+    "match": false
+  },
+  {
+    "name": "nested parenthesized groups evaluate accurately",
+    "query": "((tcp.port == 22 or tcp.port == 23) and ip.src eq 1.1.1.1) or ip.src eq 9.9.9.9",
+    "event": {"srcHost": "1.1.1.1", "dstPort": 23, "transport": "tcp"},
+    "match": true
+  }
+]
