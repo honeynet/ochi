@@ -92,7 +92,8 @@
         if (
             parseResult.lexErrors.length > 0 ||
             parseResult.parseErrors.length > 0 ||
-            parseResult.regexErrors.length > 0
+            parseResult.regexErrors.length > 0 ||
+            parseResult.valueErrors.length > 0
         ) {
             filterValid = false;
             // TODO: highlight in red
@@ -132,6 +133,12 @@
         }
         if (parseResult.regexErrors.length > 0) {
             showError(`Invalid filter: ${parseResult.regexErrors[0]}`);
+            filterActive.set(false);
+            filterValid = false;
+            return;
+        }
+        if (parseResult.valueErrors.length > 0) {
+            showError(`Invalid filter: ${parseResult.valueErrors[0]}`);
             filterActive.set(false);
             filterValid = false;
             return;
