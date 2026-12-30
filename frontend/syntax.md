@@ -63,7 +63,7 @@ string:
 
 # Examples (not all supported yet)
 
-`ip.src eq 192.168.1.12 and ip.port == 8080`  
+`ip.src eq 192.168.1.12 and tcp.port == 8080`  
 `ip.src eq 192.168.1.12 or udp.port == 12`  
 `ip.src != 192.168.1.12 or udp.port == 12`  
 `ip.src != 192.168.1.12 or udp.port == 12`  

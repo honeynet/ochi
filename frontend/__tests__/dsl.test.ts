@@ -624,3 +624,27 @@ describe('parenthesized groups', () => {
         expect(run('payload contains "needle"')).toBeTruthy();
     });
 });
+
+describe('port values', () => {
+    test('a port inside the 16-bit range parses without error', () => {
+        for (const image of ['0', '80', '65535']) {
+            const parsed = parseDSL(`tcp.port eq ${image}`);
+            expect(parsed.lexErrors).toHaveLength(0);
+            expect(parsed.parseErrors).toHaveLength(0);
+            expect(parsed.valueErrors).toHaveLength(0);
+        }
+        expect(parseDSL('udp.port == 65535').valueErrors).toHaveLength(0);
+    });
+
+    test('a port above 65535 is reported instead of silently matching nothing', () => {
+        for (const image of ['65536', '99999', '4294967296']) {
+            const parsed = parseDSL(`tcp.port eq ${image}`);
+            // The grammar accepts the number; the value check is what rejects it.
+            expect(parsed.parseErrors).toHaveLength(0);
+            expect(parsed.valueErrors).toEqual([
+                `Port ${image} is out of range: a port must be between 0 and 65535`,
+            ]);
+        }
+        expect(parseDSL('udp.port == 65536').valueErrors).toHaveLength(1);
+    });
+});

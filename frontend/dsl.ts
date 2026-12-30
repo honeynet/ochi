@@ -266,6 +266,9 @@ export interface ParseResult {
     // Patterns in `payload matches` clauses that the browser could not compile. The grammar
     // cannot catch these, and an invalid pattern must not reach filterEvent.
     regexErrors: string[];
+    // Values the grammar accepts but that cannot mean anything: a port above 65535 parses,
+    // matches no event, and would otherwise leave a saved query silently hiding everything.
+    valueErrors: string[];
 }
 
 export const productions: Record<string, Rule> = parser.getGAstProductions();
@@ -463,6 +466,7 @@ export function parseDSL(
             lexErrors: lexResult.errors,
             parseErrors: [],
             regexErrors: [],
+            valueErrors: [],
         };
     }
     // setting a new input will RESET the parser instance's state.
@@ -495,8 +499,10 @@ export function parseDSL(
     // Only worth walking once the clauses are known to be well formed; a failed parse leaves
     // a partial tree whose searchClause nodes may be missing the operator or the pattern.
     const regexErrors: string[] = [];
+    const valueErrors: string[] = [];
     if (parser.errors.length === 0) {
         compilePatterns(cst, regexErrors);
+        validateValues(cst, valueErrors);
     }
 
     return {
@@ -506,5 +512,29 @@ export function parseDSL(
         lexErrors: lexResult.errors,
         parseErrors: parser.errors,
         regexErrors,
+        valueErrors,
     };
+}
+
+// The largest port a TCP or UDP header can carry.
+const maxPort = 65535;
+
+// validateValues walks the parsed tree for values the grammar accepts but that cannot be
+// meaningful. A port above 65535 is the case that matters: it parses, so nothing warns the
+// analyst, and it matches no event, so a saved query quietly shows an empty list.
+function validateValues(node: CstNode, errors: string[]): void {
+    for (const children of Object.values(node.children)) {
+        for (const child of children) {
+            if ('children' in child) {
+                validateValues(child, errors);
+                continue;
+            }
+            const token = child as IToken;
+            if (token.tokenType === port && Number(token.image) > maxPort) {
+                errors.push(
+                    `Port ${token.image} is out of range: a port must be between 0 and ${maxPort}`,
+                );
+            }
+        }
+    }
 }
