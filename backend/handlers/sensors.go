@@ -13,6 +13,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const maxSensorBodyBytes = 8 << 10 // 8 KiB
+
 func (h *Handlers) GetSensorsByUser(w http.ResponseWriter, r *http.Request) {
 	userId := userIDFromCtx(r.Context())
 	events, err := h.Sensors.GetSensorsByOwnerId(userId)
@@ -36,12 +38,13 @@ func (h *Handlers) GetSensorsByUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handlers) AddSensor(w http.ResponseWriter, r *http.Request) {
 	userId := userIDFromCtx(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, maxSensorBodyBytes)
 	decoder := json.NewDecoder(r.Body)
 	defer r.Body.Close()
 
 	var sensor entities.Sensor
 	if err := decoder.Decode(&sensor); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeDecodeError(w, err)
 		return
 	}
 
