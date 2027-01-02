@@ -9,6 +9,8 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const maxQueryBodyBytes = 64 << 10 // 64 KiB
+
 // GetQueries returns a list of queries belonging to ther user.
 func (h *Handlers) GetQueries(w http.ResponseWriter, r *http.Request) {
 	userID := userIDFromCtx(r.Context())
@@ -28,12 +30,13 @@ func (h *Handlers) GetQueries(w http.ResponseWriter, r *http.Request) {
 // CreateQuery creates a new query.
 func (h *Handlers) CreateQuery(w http.ResponseWriter, r *http.Request) {
 	userID := userIDFromCtx(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, maxQueryBodyBytes)
 	decoder := json.NewDecoder(r.Body)
 	defer r.Body.Close()
 	var t entities.Query
 	err := decoder.Decode(&t)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeDecodeError(w, err)
 		return
 	}
 	tags, err := entities.NormalizeTags(t.Tags)
@@ -76,11 +79,12 @@ func (h *Handlers) UpdateQuery(w http.ResponseWriter, r *http.Request) {
 	// elements, so a tag sent without a value would otherwise inherit the value of the
 	// tag that used to be in that position.
 	q.Tags = nil
+	r.Body = http.MaxBytesReader(w, r.Body, maxQueryBodyBytes)
 	decoder := json.NewDecoder(r.Body)
 	defer r.Body.Close()
 	err = decoder.Decode(&q)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeDecodeError(w, err)
 		return
 	}
 	if id != q.ID {

@@ -14,11 +14,12 @@ import (
 // CreateEvent creates a new event
 func (h *Handlers) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	userID := userIDFromCtx(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, PublishMaxBodyBytes)
 	decoder := json.NewDecoder(r.Body)
 	defer r.Body.Close()
 	var event entities.Event
 	if err := decoder.Decode(&event); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeDecodeError(w, err)
 		return
 	}
 	event.OwnerID = userID

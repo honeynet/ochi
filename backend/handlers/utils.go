@@ -3,10 +3,21 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/go-chi/jwtauth/v5"
 )
+
+func writeDecodeError(w http.ResponseWriter, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
+		return
+	}
+	http.Error(w, err.Error(), http.StatusBadRequest)
+}
 
 func isNotFoundError(e error) bool {
 	return strings.Contains(e.Error(), "no rows in result set")
